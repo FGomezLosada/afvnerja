@@ -30,7 +30,6 @@ export default async function Home() {
     supabase.from('eventos').select('recaudacion_benefica').eq('temporada_id', tempId).eq('es_benefico', true),
   ])
 
-  const entronosFinalizados = eventosTemporada?.filter(e => e.tipo === 'entreno' && e.estado === 'jugado').length || 0
   const entrenosAnulados = eventosTemporada?.filter(e => e.tipo === 'entreno' && e.estado === 'cancelado').length || 0
   const hoy = new Date().toISOString().split('T')[0]
   const eventoIdsTemporada = eventosTemporada?.map(e => e.id) || []
@@ -39,8 +38,16 @@ export default async function Home() {
   const torneosTemp = eventosTemporada?.filter(e => e.tipo === 'torneo' && e.estado !== 'cancelado' && (e.estado === 'jugado' || e.fecha < hoy)).length || 0
   const eventoIdsTemp = eventosTemporada?.map(e => e.id) || []
   const asistenciasTemp = asistenciasTemporada?.filter(a => eventoIdsTemp.includes(a.evento_id)).length || 0
-  const entrenoIds = eventosTemporada?.filter(e => e.tipo === 'entreno').map(e => e.id) || []
-  const asistenciasEntrenos = asistenciasTemporada?.filter(a => entrenoIds.includes(a.evento_id)).length || 0
+  const entrenosJugados = eventosTemporada?.filter(e => e.tipo === 'entreno' && e.estado === 'jugado') || []
+  const entrenoIds = entrenosJugados.map(e => e.id)
+  // Solo contar entrenos con asistencias registradas para no hundir la media con eventos pendientes de registrar
+  const asistPorEntrenoMap = {}
+  asistenciasTemporada?.filter(a => entrenoIds.includes(a.evento_id)).forEach(a => {
+    asistPorEntrenoMap[a.evento_id] = (asistPorEntrenoMap[a.evento_id] || 0) + 1
+  })
+  const entrenosConAsist = entrenosJugados.filter(e => (asistPorEntrenoMap[e.id] || 0) > 0)
+  const asistenciasEntrenos = Object.values(asistPorEntrenoMap).reduce((sum, n) => sum + n, 0)
+  const entronosFinalizados = entrenosConAsist.length
   const mediaAsistencia = entronosFinalizados > 0 ? (asistenciasEntrenos / entronosFinalizados).toFixed(1) : 0
   const totalBenefico = eventosBenefico?.reduce((sum, e) => sum + (e.recaudacion_benefica || 0), 0) || 0
   const { data: gastosSolidarios } = await supabase.from('gastos').select('importe').eq('temporada_id', tempId).eq('categoria', 'solidario')

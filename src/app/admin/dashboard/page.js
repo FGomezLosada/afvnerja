@@ -189,9 +189,11 @@ export default function Dashboard() {
       const historicoData = (todasTemps || []).map(temp => {
         const evTemp = eventosPorTemp[temp.id] || []
         const entrenosJugados = evTemp.filter(e => e.tipo === 'entreno' && e.estado === 'jugado')
-        const totalAsist = entrenosJugados.reduce((sum, e) => sum + (asistPorEvento[e.id]?.length || 0), 0)
-        const mediaAsistencia = entrenosJugados.length > 0
-          ? Math.round(totalAsist / entrenosJugados.length * 10) / 10
+        // Solo contar entrenos con asistencias registradas para no hundir la media con eventos pendientes de registrar
+        const entrenosConAsist = entrenosJugados.filter(e => (asistPorEvento[e.id]?.length || 0) > 0)
+        const totalAsist = entrenosConAsist.reduce((sum, e) => sum + asistPorEvento[e.id].length, 0)
+        const mediaAsistencia = entrenosConAsist.length > 0
+          ? Math.round(totalAsist / entrenosConAsist.length * 10) / 10
           : 0
 
         const eventosConAsist = evTemp.filter(e => e.cuenta_asistencia)
