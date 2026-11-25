@@ -14,6 +14,7 @@ export default function Dashboard() {
   const [topBorrados, setTopBorrados] = useState([])
   const [historicoData, setHistoricoData] = useState([])
   const [tempIndicadores, setTempIndicadores] = useState(null)
+  const [eventosSinAsistencias, setEventosSinAsistencias] = useState([])
   const [loading, setLoading] = useState(true)
   const router = useRouter()
 
@@ -96,6 +97,27 @@ export default function Dashboard() {
       const numColaborativos = tiposConteo['colaborativo'] || 0
 
       setStats({ socios, entrenos, entrenosProgramados, partidos, partidosProgramados, torneos, torneosProgramados, otros, otrosProgramados, cuotas_pendientes: pendientes, partidosEnTorneo, sub35: numSub35, numEntrenan, numSoloPartidos, numColaborativos })
+
+      // Eventos pasados sin asistencias registradas
+      const hoyStr = new Date().toISOString().split('T')[0]
+      const { data: eventosPasados } = await supabase
+        .from('eventos')
+        .select('id, titulo, fecha, tipo')
+        .eq('temporada_id', tempActiva?.id)
+        .eq('cuenta_asistencia', true)
+        .lt('fecha', hoyStr)
+        .order('fecha', { ascending: false })
+
+      if (eventosPasados?.length > 0) {
+        const { data: conAsistencias } = await supabase
+          .from('asistencias')
+          .select('evento_id')
+          .in('evento_id', eventosPasados.map(e => e.id))
+
+        const idsConAsist = new Set((conAsistencias || []).map(a => a.evento_id))
+        const sinAsist = eventosPasados.filter(e => !idsConAsist.has(e.id))
+        setEventosSinAsistencias(sinAsist)
+      }
 
       // Top 3 no_aparecio (temporada activa)
       const eventoIds = eventosTemp?.map(e => e.id) || []
@@ -276,6 +298,55 @@ export default function Dashboard() {
           Cerrar sesión
         </button>
       </div>
+
+      {/* Alerta: eventos sin asistencias */}
+      {eventosSinAsistencias.length > 0 && (
+        <div style={{
+          backgroundColor: '#FFF8E6',
+          border: '1px solid #F5A623',
+          borderRadius: '12px',
+          padding: '16px 20px',
+          marginBottom: '24px',
+        }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '12px' }}>
+            <span style={{ fontSize: '20px' }}>⚠️</span>
+            <strong style={{ color: '#8A5A00', fontSize: '14px' }}>
+              {eventosSinAsistencias.length === 1
+                ? '1 evento sin asistencias registradas'
+                : `${eventosSinAsistencias.length} eventos sin asistencias registradas`}
+            </strong>
+          </div>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
+            {eventosSinAsistencias.map(ev => {
+              const fecha = new Date(ev.fecha + 'T00:00:00').toLocaleDateString('es-ES', { day: '2-digit', month: 'short', year: 'numeric' })
+              const tipoIcono = ev.tipo === 'entreno' ? '⚽' : ev.tipo === 'partido' ? '🏟️' : ev.tipo === 'torneo' ? '🏆' : '🎉'
+              return (
+                <a
+                  key={ev.id}
+                  href={`/admin/asistencias?evento=${ev.id}`}
+                  style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'space-between',
+                    backgroundColor: '#FFF3CD',
+                    borderRadius: '8px',
+                    padding: '8px 12px',
+                    textDecoration: 'none',
+                    color: '#5A3E00',
+                    fontSize: '13px',
+                    gap: '8px',
+                  }}
+                >
+                  <span>{tipoIcono} <strong>{ev.titulo}</strong> — {fecha}</span>
+                  <span style={{ fontSize: '11px', backgroundColor: '#F5A623', color: '#fff', borderRadius: '6px', padding: '2px 8px', whiteSpace: 'nowrap' }}>
+                    Registrar →
+                  </span>
+                </a>
+              )
+            })}
+          </div>
+        </div>
+      )}
 
       {/* Socios */}
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))', gap: '16px', marginBottom: '24px' }}>
