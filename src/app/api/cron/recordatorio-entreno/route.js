@@ -8,13 +8,13 @@ function diasHasta(fechaStr) {
 
 export async function GET() {
   const hoy = new Date().toISOString().split('T')[0]
-  const en10Dias = new Date(Date.now() + 10 * 24 * 60 * 60 * 1000).toISOString().split('T')[0]
+  const en15Dias = new Date(Date.now() + 15 * 24 * 60 * 60 * 1000).toISOString().split('T')[0]
 
   const { data: eventos } = await supabase
     .from('eventos')
     .select('*')
     .gte('fecha', hoy)
-    .lte('fecha', en10Dias)
+    .lte('fecha', en15Dias)
     .eq('lista_entreno_activa', true)
     .neq('estado', 'cancelado')
     .in('tipo', ['entreno', 'partido', 'torneo'])
@@ -24,7 +24,7 @@ export async function GET() {
     if (evento.tipo === 'entreno') {
       return dias === 2 || dias === 1
     }
-    return dias === 10 || dias === 5 || dias === 1
+    return dias === 15 || dias === 5 || dias === 1
   })
 
   if (aEnviar.length === 0) {
