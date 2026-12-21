@@ -610,6 +610,7 @@ export default function Dashboard() {
           { label: 'Patrocinadores', icono: '🏢', href: '/admin/patrocinadores', desc: 'Logos y datos de patrocinadores' },
           { label: 'Histórico financiero', icono: '💶', href: '/admin/historico-financiero', desc: 'Consultar gastos e ingresos por temporada' },
           { label: 'Expediciones', icono: '🌍', href: '/admin/expediciones', desc: 'Gestionar el Mundo AFV' },
+          { label: 'Equipación (tallas)', icono: '👕', href: '/admin/equipacion', desc: 'Recoger tallas, totales y hoja para imprimir' },
           { label: 'Configuración', icono: '⚙️', href: '/admin/config', desc: 'Temporadas y ajustes' },
         ].map(accion => (
           <a key={accion.href} href={accion.href} style={{
